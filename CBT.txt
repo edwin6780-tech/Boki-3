@@ -1,0 +1,915 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>簿記3級 仕訳ドリル</title>
+
+<style>
+  :root{
+    --desk:#1B2430;
+    --desk-dark:#141B24;
+    --paper:#F1ECDC;
+    --paper-dark:#E7E0C9;
+    --ink:#23282A;
+    --ink-soft:#5B564A;
+    --red:#B5433D;
+    --blue:#3D5A80;
+    --gold:#A6702A;
+    --correct:#3C6E47;
+    --wrong:#B5433D;
+    --radius:2px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:radial-gradient(ellipse at top, #2A3648 0%, var(--desk) 55%, var(--desk-dark) 100%);
+    min-height:100vh;font-family:'Hiragino Sans', 'Yu Gothic', sans-serif;color:var(--ink);
+    padding:20px 12px 60px;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:560px;margin:0 auto;}
+
+  .masthead{text-align:center;margin-bottom:18px;color:var(--paper);}
+  .masthead .eyebrow{font-size:11px;letter-spacing:.28em;color:#9AA7B8;margin-bottom:6px;font-weight:500;}
+  .masthead h1{font-family:'Hiragino Mincho ProN', 'Yu Mincho', serif;font-weight:800;font-size:28px;margin:0;letter-spacing:.04em;}
+  .masthead .sub{font-size:12px;color:#8792A3;margin-top:6px;}
+
+  .scorebar{display:flex;justify-content:center;gap:18px;margin:14px 0 16px;font-family:'Hiragino Mincho ProN', 'Yu Mincho', serif;}
+  .scorebar .item{text-align:center;color:var(--paper);}
+  .scorebar .num{font-size:22px;font-weight:800;display:block;line-height:1;}
+  .scorebar .lbl{font-size:10px;color:#8792A3;letter-spacing:.1em;}
+
+  .statsbtn{
+    display:block;width:100%;margin-bottom:14px;padding:9px 0;
+    background:rgba(241,236,220,0.08);color:#C6CCD6;
+    border:1px solid rgba(241,236,220,0.16);border-radius:999px;
+    font-size:12px;font-weight:700;cursor:pointer;font-family:'Hiragino Sans', 'Yu Gothic', sans-serif;
+  }
+
+  .modechips{display:flex;gap:6px;margin-bottom:12px;}
+  .modechips .chip{flex:1;text-align:center;}
+
+  .examstatus{
+    display:flex;justify-content:space-between;align-items:center;
+    font-family:'Hiragino Mincho ProN', 'Yu Mincho', serif;font-weight:700;font-size:13px;color:var(--ink-soft);
+    margin-bottom:12px;padding-bottom:8px;border-bottom:1px dashed rgba(35,40,42,0.3);
+  }
+  #examTimer{font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums;}
+  #examTimer.low{color:var(--wrong);}
+
+  .catrow{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none;}
+  .catrow::-webkit-scrollbar{display:none;}
+  .chip{
+    flex:0 0 auto;padding:7px 13px;border-radius:999px;font-size:12px;
+    background:rgba(241,236,220,0.08);color:#C6CCD6;
+    border:1px solid rgba(241,236,220,0.16);cursor:pointer;white-space:nowrap;transition:.15s;
+  }
+  .chip.active{background:var(--paper);color:var(--desk-dark);border-color:var(--paper);font-weight:700;}
+
+  .ledger{
+    background:repeating-linear-gradient(to bottom, var(--paper) 0px, var(--paper) 33px, rgba(181,67,61,0.16) 33px, rgba(181,67,61,0.16) 34px);
+    border-radius:var(--radius);box-shadow:0 18px 40px rgba(0,0,0,0.45), 0 2px 0 rgba(255,255,255,0.04) inset;
+    position:relative;overflow:hidden;padding:22px 18px 20px;
+  }
+  .ledger::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:var(--red);opacity:.85;}
+  .qno{font-family:'Hiragino Mincho ProN', 'Yu Mincho', serif;font-size:11px;color:var(--gold);letter-spacing:.14em;font-weight:700;margin-bottom:2px;}
+  .qcat{display:inline-block;font-size:11px;padding:2px 9px;border:1px solid var(--ink-soft);border-radius:999px;color:var(--ink-soft);margin-bottom:10px;}
+  .qtext{font-size:15.5px;line-height:1.85;color:var(--ink);margin-bottom:18px;min-height:70px;}
+
+  .dc-table{position:relative;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);}
+  .dc-head{display:grid;grid-template-columns:1fr 1fr;font-family:'Hiragino Mincho ProN', 'Yu Mincho', serif;font-weight:800;font-size:14px;text-align:center;padding:6px 0;position:relative;}
+  .dc-head span:first-child{color:var(--blue);}
+  .dc-head span:last-child{color:var(--red);}
+  .dc-body{display:grid;grid-template-columns:1fr 1fr;position:relative;}
+  .dc-body::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--red);opacity:.55;}
+  .dc-col{padding:8px 10px;}
+  .dc-col.credit{padding-left:14px;}
+  .dc-col.debit{padding-right:14px;}
+  .row-pair{margin-bottom:8px;}
+  .row-pair input, .row-pair select{
+    width:100%;border:none;border-bottom:1px solid rgba(35,40,42,0.25);background:transparent;
+    font-family:'Hiragino Sans', 'Yu Gothic', sans-serif;font-size:14px;padding:5px 2px;color:var(--ink);outline:none;
+  }
+  .row-pair input:focus, .row-pair select:focus{border-bottom-color:var(--ink);}
+  .row-pair select.acc{
+    -webkit-appearance:none;appearance:none;border-radius:0;
+    background-image:linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%), linear-gradient(135deg, var(--ink-soft) 50%, transparent 50%);
+    background-position:calc(100% - 8px) 12px, calc(100% - 3px) 12px;
+    background-size:5px 5px, 5px 5px;background-repeat:no-repeat;
+    padding-right:18px;
+  }
+  .row-pair select.acc:invalid, .row-pair select.acc option[value=""]{color:#B4AC96;}
+  .row-pair .acc{margin-bottom:3px;}
+  .row-pair .amt{text-align:right;font-variant-numeric:tabular-nums;}
+  .row-pair .amt::placeholder{color:#B4AC96;}
+
+  .actions{display:flex;gap:8px;margin-top:18px;}
+  button{
+    font-family:'Hiragino Sans', 'Yu Gothic', sans-serif;font-weight:700;font-size:14px;border:none;
+    border-radius:3px;padding:12px 0;cursor:pointer;flex:1;transition:.15s;
+  }
+  .btn-check{background:var(--ink); color:var(--paper);}
+  .btn-check:active{transform:scale(0.98);}
+  .btn-next{background:transparent; color:var(--ink); border:1.5px solid var(--ink);}
+  .btn-next:active{transform:scale(0.98);}
+  button:disabled{opacity:.4; cursor:default;}
+
+  .feedback{margin-top:16px;padding-top:14px;border-top:1px dashed rgba(35,40,42,0.3);display:none;}
+  .feedback.show{display:block;}
+  .stamp-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+  .stamp{
+    width:52px;height:52px;border-radius:50%;border:3px solid currentColor;
+    display:flex;align-items:center;justify-content:center;font-family:'Hiragino Mincho ProN', 'Yu Mincho', serif;
+    font-weight:800;font-size:20px;flex:0 0 auto;transform:rotate(-8deg);
+    animation:stampIn .28s cubic-bezier(.2,1.6,.4,1);
+  }
+  @keyframes stampIn{0%{transform:rotate(-8deg) scale(1.8); opacity:0;}100%{transform:rotate(-8deg) scale(1); opacity:1;}}
+  .stamp.ok{color:var(--correct);}
+  .stamp.ng{color:var(--wrong);}
+  .stamp-msg{font-family:'Hiragino Mincho ProN', 'Yu Mincho', serif; font-weight:700; font-size:15px;}
+  .stamp-msg.ok{color:var(--correct);}
+  .stamp-msg.ng{color:var(--wrong);}
+
+  #mistakeTags{margin-bottom:8px;}
+  .tag-pill{
+    display:inline-block;font-size:11px;padding:2px 8px;margin:0 4px 4px 0;
+    border:1px solid var(--wrong);color:var(--wrong);border-radius:999px;font-weight:700;
+  }
+
+  .answer-key{font-size:13px;background:rgba(35,40,42,0.05);border-radius:3px;padding:10px 12px;margin-bottom:10px;line-height:1.9;}
+  .answer-key .ak-row, .ak-row{display:flex; justify-content:space-between;}
+  .answer-key .ak-side, .ak-side{color:var(--ink-soft); font-size:11px; margin-top:4px;}
+  .explain{font-size:12.5px;color:var(--ink-soft);line-height:1.8;}
+
+  .panel-body{font-size:13px; line-height:1.9;}
+  .examscore{text-align:center;font-family:'Hiragino Mincho ProN', 'Yu Mincho', serif;font-weight:800;font-size:36px;color:var(--ink);margin-bottom:14px;}
+  .examscore-sub{display:block;font-size:12px;font-weight:500;color:var(--ink-soft);margin-top:4px;}
+  .examlist{max-height:280px; overflow-y:auto; margin-top:4px;}
+  .examlist-row{display:flex;gap:8px;font-size:12px;padding:4px 0;border-bottom:1px solid rgba(35,40,42,0.08);align-items:baseline;}
+  .examlist-row .mk{width:16px; font-weight:800; flex:0 0 auto;}
+  .examlist-cat{width:68px; flex:0 0 auto; color:var(--ink-soft);}
+  .examlist-tag{color:var(--wrong); font-size:11px;}
+
+  @media (prefers-reduced-motion: reduce){
+    .stamp{animation:none;}
+    button{transition:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div class="eyebrow">BOOKKEEPING LV.3 — SHIWAKE DRILL</div>
+    <h1>簿記3級 仕訳ドリル</h1>
+    <div class="sub">貸借を判断し、勘定科目と金額を記入してください</div>
+  </div>
+
+  <div class="scorebar">
+    <div class="item"><span class="num" id="scoreCorrect">0</span><span class="lbl">正解</span></div>
+    <div class="item"><span class="num" id="scoreTotal">0</span><span class="lbl">出題数</span></div>
+    <div class="item"><span class="num" id="scoreRate">–</span><span class="lbl">正答率</span></div>
+  </div>
+
+  <div class="modechips" id="modeRow">
+    <div class="chip active" data-mode="drill">ドリルモード</div>
+    <div class="chip" data-mode="exam">CBT試験モード（15問・15分）</div>
+  </div>
+
+  <button class="statsbtn" id="btnStats">📊 成績を見る（カテゴリ別・勘定科目別 正答率）</button>
+
+  <div class="catrow" id="catRow"></div>
+
+  <div class="ledger" id="mainLedger">
+    <div class="qno" id="qNo">Q.1</div>
+    <div class="qcat" id="qCat">現金・預金</div>
+    <div class="examstatus" id="examStatus" style="display:none;">
+      <span id="examProgress">問 1/15</span>
+      <span id="examTimer">10:00</span>
+    </div>
+    <div class="qtext" id="qText">読み込み中…</div>
+
+    <div class="dc-table">
+      <div class="dc-head"><span>借方</span><span>貸方</span></div>
+      <div class="dc-body">
+        <div class="dc-col debit">
+          <div class="row-pair"><select class="acc" id="d1a"><option value="" disabled selected>勘定科目を選択</option></select><input class="amt" id="d1m" placeholder="金額" inputmode="numeric"></div>
+          <div class="row-pair"><select class="acc" id="d2a"><option value="" selected>（2行目・未使用）</option></select><input class="amt" id="d2m" placeholder="金額" inputmode="numeric"></div>
+          <div class="row-pair"><select class="acc" id="d3a"><option value="" selected>（3行目・未使用）</option></select><input class="amt" id="d3m" placeholder="金額" inputmode="numeric"></div>
+        </div>
+        <div class="dc-col credit">
+          <div class="row-pair"><select class="acc" id="c1a"><option value="" disabled selected>勘定科目を選択</option></select><input class="amt" id="c1m" placeholder="金額" inputmode="numeric"></div>
+          <div class="row-pair"><select class="acc" id="c2a"><option value="" selected>（2行目・未使用）</option></select><input class="amt" id="c2m" placeholder="金額" inputmode="numeric"></div>
+          <div class="row-pair"><select class="acc" id="c3a"><option value="" selected>（3行目・未使用）</option></select><input class="amt" id="c3m" placeholder="金額" inputmode="numeric"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions" id="actionsDrill">
+      <button class="btn-check" id="btnCheck">採点する</button>
+      <button class="btn-next" id="btnNext">次の問題</button>
+    </div>
+    <div id="actionsExam" style="display:none;">
+      <div class="actions">
+        <button class="btn-next" id="btnExamBack" style="flex:0 0 84px;">← 戻る</button>
+        <button class="btn-check" id="btnExamNext">次へ</button>
+      </div>
+      <div class="actions" style="margin-top:8px;">
+        <button class="btn-next" id="btnExamFinish">採点して終了</button>
+      </div>
+    </div>
+
+    <div class="feedback" id="feedback">
+      <div class="stamp-row">
+        <div class="stamp" id="stamp">正</div>
+        <div class="stamp-msg" id="stampMsg">正解！</div>
+      </div>
+      <div id="mistakeTags"></div>
+      <div class="answer-key" id="answerKey"></div>
+      <div class="explain" id="explain"></div>
+    </div>
+  </div>
+
+  <div class="ledger" id="examIntro" style="display:none;">
+    <div class="qno">CBT試験モード</div>
+    <div class="qcat">試験モード</div>
+    <div class="qtext">
+      全79問の中からランダムに<b>15問</b>を出題します。<br>
+      制限時間は<b>15分</b>です。時間になると自動的にその時点で採点されます。<br><br>
+      本番のCBT形式に合わせ、採点は解答中には行わず、<b>最後にまとめて</b>行います。「戻る」で前の問題に戻って解答し直すこともできます。<br><br>
+      準備ができたら、下のボタンで開始してください。
+    </div>
+    <div class="actions">
+      <button class="btn-check" id="btnExamStart" style="flex:1;">スタート</button>
+    </div>
+  </div>
+
+  <div class="ledger" id="examResult" style="display:none;">
+    <div class="qno">CBT RESULT</div>
+    <div class="qcat">試験モード結果</div>
+    <div class="panel-body" id="examResultContent"></div>
+    <div class="actions">
+      <button class="btn-next" id="btnExamBackDrill" style="flex:1;">ドリルモードに戻る</button>
+    </div>
+  </div>
+
+  <div class="ledger" id="statsPanel" style="display:none;">
+    <div class="qno">STATS</div>
+    <div class="qcat">成績（このセッション）</div>
+
+    <div class="panel-body" id="statsContent"></div>
+    <div class="actions">
+      <button class="btn-next" id="btnCloseStats" style="flex:1;">閉じる</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const PROBLEMS = [
+  {cat:"現金・預金", text:"得意先から売掛金¥50,000を同店振出しの小切手で受け取った。", debit:[{a:"現金", amt:50000}], credit:[{a:"売掛金", amt:50000}], note:"他人（取引先）振出の小切手は、通貨代用証券として簿記上「現金」で処理する。"},
+  {cat:"現金・預金", text:"現金の実査を行ったところ、帳簿残高¥120,000に対し実際有高が¥118,000であった。差額の原因は不明である。", debit:[{a:"現金過不足", amt:2000}], credit:[{a:"現金", amt:2000}], note:"実際有高が帳簿残高より少ないので、帳簿残高を実際有高に合わせて現金を減らし、差額は現金過不足で処理する。"},
+  {cat:"現金・預金", text:"上記の現金過不足¥2,000のうち、¥1,500は通信費の記帳漏れであることが判明した。決算日となっても残額の原因は不明であったため、雑損として処理した。", debit:[{a:"通信費", amt:1500},{a:"雑損", amt:500}], credit:[{a:"現金過不足", amt:2000}], note:"原因判明分は該当科目へ、決算時点で不明な残額は雑損（費用）で処理する。"},
+  {cat:"現金・預金", text:"仕入先へ買掛金¥80,000を小切手を振り出して支払った。", debit:[{a:"買掛金", amt:80000}], credit:[{a:"当座預金", amt:80000}], note:"自己振出の小切手は当座預金の減少として処理する。"},
+  {cat:"現金・預金", text:"普通預金口座に利息¥300が入金された。", debit:[{a:"普通預金", amt:300}], credit:[{a:"受取利息", amt:300}], note:"預金利息は収益「受取利息」で処理する。"},
+  {cat:"経過勘定", text:"決算にあたり、当座預金勘定の残高を確認したところ、貸方残高¥20,000となっていることが判明した。全額を当座借越勘定に振り替える。", debit:[{a:"当座預金", amt:20000}], credit:[{a:"当座借越", amt:20000}], note:"当座借越は決算整理事項として扱われる。当座預金勘定が貸方残高（借入状態）になっている分を、決算時に負債である「当座借越」へ振り替える。"},
+  {cat:"商品売買", text:"商品¥60,000を仕入れ、代金は掛けとした。なお、引取運賃¥2,000は現金で支払った。", debit:[{a:"仕入", amt:62000}], credit:[{a:"買掛金", amt:60000},{a:"現金", amt:2000}], note:"仕入諸掛（引取運賃）は仕入原価に含める（仕入原価に加算）。"},
+  {cat:"商品売買", text:"商品¥90,000を売り上げ、代金のうち¥30,000は現金で受け取り、残額は掛けとした。", debit:[{a:"現金", amt:30000},{a:"売掛金", amt:60000}], credit:[{a:"売上", amt:90000}], note:"受け取った現金と未回収分（掛け）に分けて処理する。"},
+  {cat:"商品売買", text:"先に掛けで仕入れた商品のうち¥5,000を品違いのため返品した。", debit:[{a:"買掛金", amt:5000}], credit:[{a:"仕入", amt:5000}], note:"仕入戻しは仕入の取消として、仕入を貸方に記入し買掛金を減少させる。"},
+  {cat:"商品売買", text:"先に掛けで販売した商品のうち¥8,000が品違いのため返品された。", debit:[{a:"売上", amt:8000}], credit:[{a:"売掛金", amt:8000}], note:"売上戻りは売上の取消として、売上を借方に記入し売掛金を減少させる。"},
+  {cat:"手形", text:"得意先から売掛金¥100,000の回収として、同店振出しの約束手形を受け取った。", debit:[{a:"受取手形", amt:100000}], credit:[{a:"売掛金", amt:100000}], note:"約束手形を受け取った側は「受取手形」（債権）で処理する。"},
+  {cat:"手形", text:"仕入先へ買掛金¥70,000の支払いとして、約束手形を振り出した。", debit:[{a:"買掛金", amt:70000}], credit:[{a:"支払手形", amt:70000}], note:"約束手形を振り出した側は「支払手形」（債務）で処理する。"},
+  {cat:"手形", text:"かねて振り出していた約束手形¥70,000が満期となり、当座預金から支払われた。", debit:[{a:"支払手形", amt:70000}], credit:[{a:"当座預金", amt:70000}], note:"手形の決済により支払手形（債務）が消滅する。"},
+  {cat:"債権債務", text:"得意先に対する売掛金¥60,000について、電子債権記録機関に発生記録の請求を行い、電子記録債権が発生した。", debit:[{a:"電子記録債権", amt:60000}], credit:[{a:"売掛金", amt:60000}], note:"電子記録債権が発生すると、従来の売掛金という債権が電子記録債権に振り替わる。"},
+  {cat:"債権債務", text:"取引先へ現金¥200,000を貸し付けた。", debit:[{a:"貸付金", amt:200000}], credit:[{a:"現金", amt:200000}], note:"金銭を貸し付けたときは「貸付金」（資産）で処理する。"},
+  {cat:"債権債務", text:"銀行から借り入れていた¥300,000を利息¥3,000とともに現金で返済した。", debit:[{a:"借入金", amt:300000},{a:"支払利息", amt:3000}], credit:[{a:"現金", amt:303000}], note:"元本は借入金の減少、利息は費用「支払利息」で別処理する。"},
+  {cat:"債権債務", text:"商品¥50,000を注文し、内金として¥10,000を現金で支払った。", debit:[{a:"前払金", amt:10000}], credit:[{a:"現金", amt:10000}], note:"商品受け取り前の手付金の支払いは「前払金」（資産）で処理する。"},
+  {cat:"債権債務", text:"上記の商品を受け取り、内金を差し引いた残額¥40,000は掛けとした。", debit:[{a:"仕入", amt:50000}], credit:[{a:"前払金", amt:10000},{a:"買掛金", amt:40000}], note:"仕入計上時に、既払いの前払金を取り崩し、残額を買掛金とする。"},
+  {cat:"債権債務", text:"得意先から商品の注文を受け、手付金として¥15,000を現金で受け取った。", debit:[{a:"現金", amt:15000}], credit:[{a:"前受金", amt:15000}], note:"商品引渡し前に受け取った手付金は「前受金」（負債）で処理する。"},
+  {cat:"固定資産", text:"営業用の備品¥250,000を購入し、代金は据付費¥10,000とともに現金で支払った。", debit:[{a:"備品", amt:260000}], credit:[{a:"現金", amt:260000}], note:"付随費用（据付費）は取得原価に含めて資産計上する。"},
+  {cat:"固定資産", text:"店舗用の土地¥1,000,000を購入し、代金は月末払いとした。", debit:[{a:"土地", amt:1000000}], credit:[{a:"未払金", amt:1000000}], note:"商品以外の物品購入に伴う未払いは「買掛金」ではなく「未払金」を用いる。"},
+  {cat:"固定資産", text:"上記の未払金¥1,000,000を当座預金から支払った。", debit:[{a:"未払金", amt:1000000}], credit:[{a:"当座預金", amt:1000000}], note:"未払金の決済により負債が減少する。"},
+  {cat:"固定資産", text:"決算にあたり、備品（取得原価¥260,000、残存価額ゼロ、耐用年数5年）について定額法により減価償却を行った（記帳方法は間接法）。", debit:[{a:"減価償却費", amt:52000}], credit:[{a:"減価償却累計額", amt:52000}], note:"減価償却費＝取得原価260,000÷耐用年数5年＝52,000。間接法のため、資産を直接減らさず「減価償却累計額」（評価勘定）を用いる。3級で出題される記帳方法は間接法のみ（直接法は2級の範囲）。"},
+  {cat:"給与・税金", text:"従業員へ給料¥300,000を支給するにあたり、所得税の源泉徴収額¥15,000を差し引き、残額を現金で支払った。", debit:[{a:"給料", amt:300000}], credit:[{a:"所得税預り金", amt:15000},{a:"現金", amt:285000}], note:"源泉徴収額は会社が一時的に預かる負債「所得税預り金」で処理する。"},
+  {cat:"給与・税金", text:"上記で預かった所得税¥15,000を税務署に現金で納付した。", debit:[{a:"所得税預り金", amt:15000}], credit:[{a:"現金", amt:15000}], note:"預り金の納付により負債が消滅する。"},
+  {cat:"給与・税金", text:"固定資産税¥40,000を現金で納付した。", debit:[{a:"租税公課", amt:40000}], credit:[{a:"現金", amt:40000}], note:"固定資産税・印紙税などは費用「租税公課」で処理する。"},
+  {cat:"給与・税金", text:"商品¥100,000（税抜）を仕入れ、消費税¥10,000とともに代金は掛けとした（税抜方式）。", debit:[{a:"仕入", amt:100000},{a:"仮払消費税", amt:10000}], credit:[{a:"買掛金", amt:110000}], note:"税抜方式では、支払った消費税を「仮払消費税」として仕入本体と区別する。"},
+  {cat:"給与・税金", text:"決算において、仮払消費税¥10,000と仮受消費税¥15,000を相殺し、納付額を未払消費税として計上した。", debit:[{a:"仮受消費税", amt:15000}], credit:[{a:"仮払消費税", amt:10000},{a:"未払消費税", amt:5000}], note:"納付額＝仮受消費税15,000－仮払消費税10,000＝5,000。"},
+  {cat:"費用処理", text:"事務用のコピー用紙等¥3,000を購入し、代金は現金で支払った。", debit:[{a:"消耗品費", amt:3000}], credit:[{a:"現金", amt:3000}], note:"少額の事務用品は「消耗品費」（費用）で処理する。"},
+  {cat:"費用処理", text:"当月分の電話料金¥8,000と電気料金¥12,000が普通預金口座から引き落とされた。", debit:[{a:"通信費", amt:8000},{a:"水道光熱費", amt:12000}], credit:[{a:"普通預金", amt:20000}], note:"電話料金は通信費、電気料金は水道光熱費として区別して処理する。"},
+  {cat:"費用処理", text:"出張旅費の概算額として¥25,000を現金で仮払いした。", debit:[{a:"仮払金", amt:25000}], credit:[{a:"現金", amt:25000}], note:"用途・金額が未確定な支出はいったん「仮払金」（資産）で処理する。"},
+  {cat:"費用処理", text:"出張から戻り、旅費交通費として¥23,000を使用したことが判明し、残額¥2,000を現金で受け取った。", debit:[{a:"旅費交通費", amt:23000},{a:"現金", amt:2000}], credit:[{a:"仮払金", amt:25000}], note:"仮払金の精算時に、実際の費用科目へ振り替え、余った現金を回収する。"},
+  {cat:"経過勘定", text:"得意先が倒産し、売掛金¥30,000が回収不能となった。なお、貸倒引当金の残高は¥50,000である。", debit:[{a:"貸倒引当金", amt:30000}], credit:[{a:"売掛金", amt:30000}], note:"引当金残高が貸倒額以上あるため、貸倒引当金を取り崩して充当する。"},
+  {cat:"経過勘定", text:"決算にあたり、売掛金期末残高¥800,000に対して2%の貸倒引当金を差額補充法により設定する。貸倒引当金の残高は¥6,000である。", debit:[{a:"貸倒引当金繰入", amt:10000}], credit:[{a:"貸倒引当金", amt:10000}], note:"設定額＝800,000×2％＝16,000。差額補充法のため、既存残高6,000との差額10,000のみ追加計上する。"},
+  {cat:"経過勘定", text:"決算にあたり、貸付金に対する利息の未収分¥2,000を計上した。", debit:[{a:"未収利息", amt:2000}], credit:[{a:"受取利息", amt:2000}], note:"当期分の収益で未回収のものは「未収利息」（資産）を計上し、収益を当期に帰属させる。"},
+  {cat:"経過勘定", text:"決算にあたり、借入金の利息の未払分¥1,000を計上した。", debit:[{a:"支払利息", amt:1000}], credit:[{a:"未払利息", amt:1000}], note:"当期分の費用で未払いのものは「未払利息」（負債）を計上する。"},
+  {cat:"経過勘定", text:"決算にあたり、受取地代のうち次期分¥6,000を前受地代として処理した。", debit:[{a:"受取地代", amt:6000}], credit:[{a:"前受地代", amt:6000}], note:"次期分の収益はいったん取り消し、「前受地代」（負債）として繰り延べる。"},
+  {cat:"経過勘定", text:"決算にあたり、支払保険料のうち次期分¥4,000を前払保険料として処理した。", debit:[{a:"前払保険料", amt:4000}], credit:[{a:"支払保険料", amt:4000}], note:"次期分の費用はいったん取り消し、「前払保険料」（資産）として繰り延べる。"},
+  {cat:"その他", text:"会社の設立にあたり、株式200株を1株につき¥3,000で発行し、全額の払込みを受けて当座預金とした。払込金額は全額を資本金とする。", debit:[{a:"当座預金", amt:600000}], credit:[{a:"資本金", amt:600000}], note:"2019年度の改定以降、3級は個人商店ではなく「小規模の株式会社」を前提に出題される。株式発行による払込金額は、原則として全額を資本金として処理する。"},
+
+  {cat:"現金・預金", text:"小口現金係から、当月の支払報告として通信費¥4,000、消耗品費¥3,000の支払いがあったと報告を受け、ただちに同額の小切手を振り出して小口現金を補給した（インプレスト・システムを採用している）。", debit:[{a:"通信費", amt:4000},{a:"消耗品費", amt:3000}], credit:[{a:"当座預金", amt:7000}], note:"インプレスト・システムでは、使用報告を受けたときに使用額を費用計上するとともに、同額を小切手等で即座に補給する。"},
+  {cat:"現金・預金", text:"小口現金係に、今月分の小口現金として¥30,000の小切手を振り出して前渡しした（インプレスト・システムを採用している）。", debit:[{a:"小口現金", amt:30000}], credit:[{a:"当座預金", amt:30000}], note:"用度係へ一定額を前渡しする方式（定額資金前渡制度）では、前渡し時に「小口現金」（資産）を計上する。"},
+  {cat:"現金・預金", text:"得意先から売掛金の回収として、送金小切手¥25,000を受け取った。", debit:[{a:"現金", amt:25000}], credit:[{a:"売掛金", amt:25000}], note:"送金小切手も他人振出小切手と同様、通貨代用証券として「現金」で処理する。"},
+  {cat:"現金・預金", text:"かねて得意先から受け取っていた他店振出の小切手¥18,000を当座預金口座に預け入れた。", debit:[{a:"当座預金", amt:18000}], credit:[{a:"現金", amt:18000}], note:"他店振出小切手は受取時に「現金」として処理済みのため、預け入れ時に現金を減らし当座預金を増やす。"},
+  {cat:"現金・預金", text:"決算日において、現金過不足勘定の貸方残高¥800について、原因が判明しなかったため雑益として処理した。", debit:[{a:"現金過不足", amt:800}], credit:[{a:"雑益", amt:800}], note:"現金過不足が貸方残高（実際有高が帳簿残高より多い状態）の場合、決算時に原因不明な分は収益「雑益」で処理する。"},
+  {cat:"現金・預金", text:"当月分の家賃¥60,000が当座預金口座から自動引き落としされた。", debit:[{a:"支払家賃", amt:60000}], credit:[{a:"当座預金", amt:60000}], note:"口座振替による支払いは、引き落とし時に費用計上と当座預金の減少を記帳する。"},
+
+  {cat:"商品売買", text:"商品¥40,000をクレジット払いの条件で販売した。なお、販売代金の2%を信販会社への手数料として販売時に計上する。", debit:[{a:"クレジット売掛金", amt:39200},{a:"支払手数料", amt:800}], credit:[{a:"売上", amt:40000}], note:"クレジット手数料＝40,000×2％＝800。販売時に手数料を計上する場合、クレジット売掛金は手数料控除後の金額で計上する。"},
+  {cat:"商品売買", text:"商品¥30,000を売り上げ、代金として自治体発行の商品券¥30,000を受け取った。", debit:[{a:"受取商品券", amt:30000}], credit:[{a:"売上", amt:30000}], note:"他社・他団体が発行した商品券を受け取ったときは「受取商品券」（資産）で処理する。"},
+  {cat:"商品売買", text:"かねて受け取っていた受取商品券¥30,000について発行元に清算を請求し、同額が普通預金口座に振り込まれた。", debit:[{a:"普通預金", amt:30000}], credit:[{a:"受取商品券", amt:30000}], note:"商品券の清算を受けたときは、受取商品券（資産）を取り崩す。"},
+  {cat:"商品売買", text:"商品¥70,000を売り上げ、代金は掛けとした。なお、発送費¥1,000を現金で支払い、これは当社が負担する。", debit:[{a:"売掛金", amt:70000},{a:"発送費", amt:1000}], credit:[{a:"売上", amt:70000},{a:"現金", amt:1000}], note:"自社負担の発送費は「発送費」（費用）として処理し、売上とは別に計上する。"},
+
+  {cat:"手形", text:"取引先へ¥100,000を貸し付けるにあたり、借用証書の代わりに同額の約束手形を受け取り、利息¥2,000を差し引いた残額を現金で渡した。", debit:[{a:"手形貸付金", amt:100000}], credit:[{a:"受取利息", amt:2000},{a:"現金", amt:98000}], note:"借用証書の代わりに手形を用いて金銭を貸し付けた場合は「手形貸付金」で処理する。"},
+  {cat:"手形", text:"取引先から¥100,000を借り入れ、同額の約束手形を振り出し、利息¥2,000を差し引かれた残額を当座預金口座で受け取った。", debit:[{a:"当座預金", amt:98000},{a:"支払利息", amt:2000}], credit:[{a:"手形借入金", amt:100000}], note:"借用証書の代わりに手形を用いて金銭を借り入れた場合は「手形借入金」で処理する。"},
+
+  {cat:"債権債務", text:"不用となった備品（帳簿価額¥0）を¥5,000で売却し、代金は月末に受け取ることとした。", debit:[{a:"未収入金", amt:5000}], credit:[{a:"固定資産売却益", amt:5000}], note:"商品以外のものを売却した代金の未収分は「未収入金」で処理する。帳簿価額がゼロのため、売却額の全額が売却益となる。"},
+  {cat:"債権債務", text:"従業員が負担すべき生命保険料¥3,000を、会社がいったん現金で立替払いした。", debit:[{a:"立替金", amt:3000}], credit:[{a:"現金", amt:3000}], note:"従業員のために一時的に立て替えた金額は「立替金」（資産）で処理する。"},
+  {cat:"債権債務", text:"出張中の従業員から¥50,000が当座預金口座に振り込まれたが、内容は不明である。", debit:[{a:"当座預金", amt:50000}], credit:[{a:"仮受金", amt:50000}], note:"内容が不明な入金は、判明するまで一時的に「仮受金」（負債）で処理する。"},
+  {cat:"債権債務", text:"上記の仮受金¥50,000は、得意先に対する売掛金の回収であることが判明した。", debit:[{a:"仮受金", amt:50000}], credit:[{a:"売掛金", amt:50000}], note:"内容判明時に、仮受金を取り崩して正しい科目へ振り替える。"},
+  {cat:"債権債務", text:"仕入先に対する買掛金¥60,000について、電子債権記録機関に発生記録の請求を行った。", debit:[{a:"買掛金", amt:60000}], credit:[{a:"電子記録債務", amt:60000}], note:"買掛金を電子記録債務に振り替える取引。従来の買掛金という債務が電子記録債務に変わる。"},
+  {cat:"債権債務", text:"かねて発生記録を行っていた電子記録債務¥60,000が決済され、当座預金口座から引き落とされた。", debit:[{a:"電子記録債務", amt:60000}], credit:[{a:"当座預金", amt:60000}], note:"電子記録債務の決済により負債が消滅する。"},
+  {cat:"債権債務", text:"得意先が倒産し、当期に販売した商品に係る売掛金¥15,000が回収不能となった。なお、貸倒引当金は設定していない。", debit:[{a:"貸倒損失", amt:15000}], credit:[{a:"売掛金", amt:15000}], note:"当期に発生した売掛金が貸し倒れた場合や引当金の設定がない場合は、貸倒引当金を取り崩さず「貸倒損失」（費用）で処理する。"},
+
+  {cat:"固定資産", text:"取得原価¥300,000、減価償却累計額¥180,000の備品を¥100,000で売却し、代金は月末に受け取ることとした（間接法で記帳）。", debit:[{a:"減価償却累計額", amt:180000},{a:"未収入金", amt:100000},{a:"固定資産売却損", amt:20000}], credit:[{a:"備品", amt:300000}], note:"帳簿価額＝300,000－180,000＝120,000。売却額100,000＜帳簿価額120,000のため、差額20,000は「固定資産売却損」となる。"},
+  {cat:"固定資産", text:"取得原価¥200,000、減価償却累計額¥150,000の備品を¥70,000で売却し、代金を現金で受け取った（間接法で記帳）。", debit:[{a:"減価償却累計額", amt:150000},{a:"現金", amt:70000}], credit:[{a:"備品", amt:200000},{a:"固定資産売却益", amt:20000}], note:"帳簿価額＝200,000－150,000＝50,000。売却額70,000＞帳簿価額50,000のため、差額20,000は「固定資産売却益」となる。"},
+  {cat:"固定資産", text:"建物の改良（資本的支出）¥300,000と修繕（収益的支出）¥50,000を行い、代金は小切手を振り出して支払った。", debit:[{a:"建物", amt:300000},{a:"修繕費", amt:50000}], credit:[{a:"当座預金", amt:350000}], note:"資産価値を高める支出（資本的支出）は建物などの資産に計上し、原状回復のための支出（収益的支出）は修繕費として費用処理する。"},
+  {cat:"固定資産", text:"決算にあたり、期末に未使用の郵便切手¥2,000と収入印紙¥3,000があることが判明したため、貯蔵品勘定に振り替えた。", debit:[{a:"貯蔵品", amt:5000}], credit:[{a:"通信費", amt:2000},{a:"租税公課", amt:3000}], note:"期末に未使用の切手・印紙は「貯蔵品」（資産）に振り替える。翌期首には再振替仕訳を行う。"},
+  {cat:"固定資産", text:"決算にあたり、建物（取得原価¥3,000,000、残存価額ゼロ、耐用年数30年）について定額法・間接法により減価償却を行った。", debit:[{a:"減価償却費", amt:100000}], credit:[{a:"減価償却累計額", amt:100000}], note:"減価償却費＝取得原価3,000,000÷耐用年数30年＝100,000。"},
+
+  {cat:"給与・税金", text:"従業員へ給料¥250,000を支給するにあたり、住民税¥8,000と社会保険料の従業員負担分¥12,000を差し引き、残額を普通預金口座から支払った。", debit:[{a:"給料", amt:250000}], credit:[{a:"住民税預り金", amt:8000},{a:"社会保険料預り金", amt:12000},{a:"普通預金", amt:230000}], note:"住民税・社会保険料の従業員負担分は、それぞれ「住民税預り金」「社会保険料預り金」として一時的に預かる。"},
+  {cat:"給与・税金", text:"上記の社会保険料預り金¥12,000に会社負担分¥12,000を加えた合計額¥24,000を現金で納付した。", debit:[{a:"社会保険料預り金", amt:12000},{a:"法定福利費", amt:12000}], credit:[{a:"現金", amt:24000}], note:"社会保険料の会社負担分は「法定福利費」（費用）で処理する。"},
+  {cat:"給与・税金", text:"法人税等の中間申告を行い、¥150,000を現金で納付した。", debit:[{a:"仮払法人税等", amt:150000}], credit:[{a:"現金", amt:150000}], note:"中間納付額は、決算で法人税等が確定するまで「仮払法人税等」（資産）として処理する。"},
+  {cat:"給与・税金", text:"決算の結果、当期の法人税、住民税及び事業税が¥400,000と確定した。なお、中間納付額¥150,000は仮払法人税等として計上されている。", debit:[{a:"法人税、住民税及び事業税", amt:400000, alt:["法人税等"]}], credit:[{a:"仮払法人税等", amt:150000},{a:"未払法人税等", amt:250000}], note:"確定額400,000から中間納付済みの仮払法人税等150,000を差し引いた残額250,000を「未払法人税等」として計上する。"},
+
+  {cat:"経過勘定", text:"決算にあたり、支払家賃のうち次期分¥12,000を前払家賃として処理した。", debit:[{a:"前払家賃", amt:12000}], credit:[{a:"支払家賃", amt:12000}], note:"次期分の費用はいったん取り消し、「前払家賃」（資産）として繰り延べる。"},
+  {cat:"経過勘定", text:"決算にあたり、受取手数料の未収分¥3,000を計上した。", debit:[{a:"未収手数料", amt:3000}], credit:[{a:"受取手数料", amt:3000}], note:"当期分の収益で未回収のものは「未収手数料」（資産）を計上し、当期の収益に含める。"},
+  {cat:"経過勘定", text:"決算にあたり、受取手数料のうち次期分¥5,000を前受手数料として処理した。", debit:[{a:"受取手数料", amt:5000}], credit:[{a:"前受手数料", amt:5000}], note:"次期分の収益はいったん取り消し、「前受手数料」（負債）として繰り延べる。"},
+  {cat:"経過勘定", text:"決算にあたり、当期発生分の給料のうち未払いとなっている¥20,000を計上した。", debit:[{a:"給料", amt:20000}], credit:[{a:"未払給料", amt:20000}], note:"当期分の費用で未払いのものは「未払給料」（負債）を計上する。"},
+  {cat:"経過勘定", text:"期首にあたり、前期末に計上した前払保険料¥4,000について再振替仕訳を行った。", debit:[{a:"支払保険料", amt:4000}], credit:[{a:"前払保険料", amt:4000}], note:"経過勘定は期首に前期末の仕訳と逆の仕訳（再振替仕訳）を行い、いったん元の費用・収益科目に戻す。"},
+  {cat:"経過勘定", text:"期首にあたり、前期末に計上した未収利息¥2,000について再振替仕訳を行った。", debit:[{a:"受取利息", amt:2000}], credit:[{a:"未収利息", amt:2000}], note:"未収利息の再振替仕訳では、前期末の仕訳と貸借を逆にして元の収益科目へ戻す。"},
+  {cat:"経過勘定", text:"期首にあたり、前期末に計上した未払利息¥1,000について再振替仕訳を行った。", debit:[{a:"未払利息", amt:1000}], credit:[{a:"支払利息", amt:1000}], note:"未払利息の再振替仕訳では、前期末の仕訳と貸借を逆にして元の費用科目へ戻す。"},
+  {cat:"経過勘定", text:"期首にあたり、前期末に計上した前受地代¥6,000について再振替仕訳を行った。", debit:[{a:"前受地代", amt:6000}], credit:[{a:"受取地代", amt:6000}], note:"前受地代の再振替仕訳では、前期末の仕訳と貸借を逆にして元の収益科目へ戻す。"},
+
+  {cat:"その他", text:"取締役会の決議により、新たに株式50株を1株¥4,000で発行し、全額の払込みを受けて当座預金とした。", debit:[{a:"当座預金", amt:200000}], credit:[{a:"資本金", amt:200000}], note:"増資により払込みを受けた金額は、原則として全額を資本金として処理する。"},
+  {cat:"その他", text:"株主総会において、繰越利益剰余金を財源として、株主配当金¥100,000および利益準備金¥10,000を計上した。", debit:[{a:"繰越利益剰余金", amt:110000}], credit:[{a:"未払配当金", amt:100000},{a:"利益準備金", amt:10000}], note:"配当金は「未払配当金」（負債）、その一部の積立ては「利益準備金」（純資産）として、いずれも繰越利益剰余金の減少として処理する。"},
+  {cat:"その他", text:"上記の未払配当金¥100,000を当座預金口座から支払った。", debit:[{a:"未払配当金", amt:100000}], credit:[{a:"当座預金", amt:100000}], note:"配当金の支払いにより負債（未払配当金）が消滅する。"},
+  {cat:"その他", text:"決算において、損益勘定で算定された当期純利益¥500,000を繰越利益剰余金勘定に振り替えた。", debit:[{a:"損益", amt:500000}], credit:[{a:"繰越利益剰余金", amt:500000}], note:"当期純利益は、決算振替仕訳により損益勘定から純資産の「繰越利益剰余金」へ振り替える。"},
+];
+PROBLEMS.forEach((p,i)=>{ p.id = i; });
+
+// ---- セッション内の成績（ページを閉じるとリセットされます） ----
+let session = {correct:0, total:0};
+let catStats = {};
+let accStats = {};
+
+let mode = 'drill'; // 'drill' | 'exam'
+let activeCat = "すべて";
+let usedIndices = [];
+let currentIndex = -1;
+let currentProblem = null;
+let exam = null;
+
+const EXAM_SIZE = 15;
+const EXAM_TIME_SEC = 15*60;
+
+const mainLedger = document.getElementById('mainLedger');
+const statsPanel = document.getElementById('statsPanel');
+const examResultPanel = document.getElementById('examResult');
+const catRowEl = document.getElementById('catRow');
+
+const cats = ["すべて", ...Array.from(new Set(PROBLEMS.map(p=>p.cat)))];
+cats.forEach(c=>{
+  const chip = document.createElement('div');
+  chip.className = 'chip' + (c===activeCat ? ' active':'');
+  chip.textContent = c;
+  chip.onclick = ()=>{
+    if(mode!=='drill') return;
+    activeCat = c;
+    document.querySelectorAll('#catRow .chip').forEach(el=>el.classList.remove('active'));
+    chip.classList.add('active');
+    usedIndices = [];
+    nextProblem();
+  };
+  catRowEl.appendChild(chip);
+});
+
+document.querySelectorAll('#modeRow .chip').forEach(chip=>{
+  chip.onclick = ()=> setMode(chip.dataset.mode);
+});
+
+const categoryPool = {};
+const allAccountsFlat = new Set();
+PROBLEMS.forEach(p=>{
+  const set = categoryPool[p.cat] || (categoryPool[p.cat] = new Set());
+  p.debit.concat(p.credit).forEach(l=>{
+    set.add(l.a);
+    allAccountsFlat.add(l.a);
+    if(l.alt) l.alt.forEach(a=>{ set.add(a); allAccountsFlat.add(a); });
+  });
+});
+
+const accSelectIds = ['d1a','d2a','d3a','c1a','c2a','c3a'];
+const accSelectPlaceholders = {
+  d1a:'勘定科目を選択', d2a:'（2行目・未使用）', d3a:'（3行目・未使用）',
+  c1a:'勘定科目を選択', c2a:'（2行目・未使用）', c3a:'（3行目・未使用）',
+};
+
+const OPTIONS_PER_PROBLEM = 5;
+
+function shuffleArray(arr){
+  for(let i=arr.length-1; i>0; i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function buildOptionPool(problem){
+  const correct = new Set();
+  problem.debit.concat(problem.credit).forEach(l=>{ correct.add(l.a); });
+
+  const pool = new Set(correct);
+  const catAccounts = Array.from(categoryPool[problem.cat] || []).filter(a=>!pool.has(a));
+  shuffleArray(catAccounts);
+  while(pool.size < OPTIONS_PER_PROBLEM && catAccounts.length){
+    pool.add(catAccounts.pop());
+  }
+  // 万一、同カテゴリ内だけでは5件に満たない場合は他カテゴリからも補う
+  if(pool.size < OPTIONS_PER_PROBLEM){
+    const others = Array.from(allAccountsFlat).filter(a=>!pool.has(a));
+    shuffleArray(others);
+    while(pool.size < OPTIONS_PER_PROBLEM && others.length){
+      pool.add(others.pop());
+    }
+  }
+  return Array.from(pool).sort((a,b)=>a.localeCompare(b,'ja'));
+}
+
+function populateAccountSelects(problem, precomputedOptions){
+  const options = precomputedOptions || buildOptionPool(problem);
+
+  accSelectIds.forEach(id=>{
+    const sel = document.getElementById(id);
+    sel.innerHTML = '';
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = accSelectPlaceholders[id];
+    if(id==='d1a' || id==='c1a'){ placeholder.disabled = true; }
+    placeholder.selected = true;
+    sel.appendChild(placeholder);
+    options.forEach(a=>{
+      const opt = document.createElement('option');
+      opt.value = a;
+      opt.textContent = a;
+      sel.appendChild(opt);
+    });
+  });
+  return options;
+}
+
+function zenToHan(str){
+  return str.replace(/[０-９]/g, c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+}
+function normAmount(str){
+  if(!str) return null;
+  let s = zenToHan(str).replace(/[,，¥￥\s]/g,'');
+  if(s==='') return null;
+  const n = parseInt(s,10);
+  return isNaN(n) ? null : n;
+}
+function normAccount(str){
+  return (str||'').trim().replace(/\s+/g,'');
+}
+function readSide(prefix){
+  const rows = [];
+  ['1','2','3'].forEach(n=>{
+    const a = normAccount(document.getElementById(prefix+n+'a').value);
+    const m = normAmount(document.getElementById(prefix+n+'m').value);
+    if(a !== '' && m !== null){ rows.push({a, m}); }
+  });
+  return rows;
+}
+function compareSide(correctLines, userLines){
+  if(correctLines.length !== userLines.length) return false;
+  const remaining = userLines.slice();
+  for(const c of correctLines){
+    const names = [c.a, ...(c.alt||[])].map(normAccount);
+    const idx = remaining.findIndex(u => names.includes(u.a) && u.m === c.amt);
+    if(idx === -1) return false;
+    remaining.splice(idx,1);
+  }
+  return true;
+}
+function lineMatches(line, correctLines){
+  return correctLines.some(c=>{
+    const names = [c.a, ...(c.alt||[])].map(normAccount);
+    return names.includes(line.a) && line.m === c.amt;
+  });
+}
+function correctLineSatisfied(c, userSideLines){
+  const names = [c.a, ...(c.alt||[])].map(normAccount);
+  return userSideLines.some(u => names.includes(u.a) && u.m === c.amt);
+}
+
+// ---- ① ミスの種類を判定 ----
+function classify(problem, userDebit, userCredit){
+  const cd = problem.debit, cc = problem.credit;
+  const okDebit = compareSide(cd, userDebit);
+  const okCredit = compareSide(cc, userCredit);
+  const ok = okDebit && okCredit;
+
+  const lineResults = cd.map(c=>({account:c.a, ok: correctLineSatisfied(c, userDebit)}))
+    .concat(cc.map(c=>({account:c.a, ok: correctLineSatisfied(c, userCredit)})));
+
+  if(ok) return {ok:true, tags:[], lineResults};
+
+  const tags = [];
+  const totalUserLines = userDebit.length + userCredit.length;
+  if(totalUserLines === 0){
+    tags.push('未回答');
+    return {ok:false, tags, lineResults};
+  }
+
+  if(userDebit.length < cd.length || userCredit.length < cc.length){
+    tags.push('複合仕訳漏れ');
+  }
+
+  const swapOk = userDebit.length===cc.length && userCredit.length===cd.length
+      && compareSide(cc, userDebit) && compareSide(cd, userCredit);
+
+  if(swapOk){
+    tags.push('借貸逆');
+  } else {
+    let hasAmountErr=false, hasAccountErr=false;
+    lineResults.forEach((lr,idx)=>{
+      if(lr.ok) return;
+      const c = idx < cd.length ? cd[idx] : cc[idx-cd.length];
+      const side = idx < cd.length ? userDebit : userCredit;
+      const names = [c.a, ...(c.alt||[])].map(normAccount);
+      const accountRightAmountWrong = side.some(u=>names.includes(u.a) && u.m!==c.amt);
+      const amountRightAccountWrong = side.some(u=>!names.includes(u.a) && u.m===c.amt);
+      if(accountRightAmountWrong) hasAmountErr = true;
+      if(amountRightAccountWrong) hasAccountErr = true;
+    });
+    if(hasAccountErr) tags.push('科目違い');
+    if(hasAmountErr) tags.push('金額違い');
+    if(!hasAccountErr && !hasAmountErr && !tags.includes('複合仕訳漏れ')) tags.push('不一致');
+  }
+  return {ok:false, tags, lineResults};
+}
+
+// ---- ② カテゴリ別・勘定科目別の正答率（このセッション内） ----
+function recordResult(problem, result){
+  session.total++;
+  if(result.ok) session.correct++;
+
+  const cs = catStats[problem.cat] || (catStats[problem.cat] = {attempts:0, correct:0});
+  cs.attempts++;
+  if(result.ok) cs.correct++;
+
+  result.lineResults.forEach(lr=>{
+    const as = accStats[lr.account] || (accStats[lr.account] = {attempts:0, correct:0});
+    as.attempts++;
+    if(lr.ok) as.correct++;
+  });
+}
+
+function renderScoreBar(){
+  document.getElementById('scoreCorrect').textContent = session.correct;
+  document.getElementById('scoreTotal').textContent = session.total;
+  document.getElementById('scoreRate').textContent = session.total ? Math.round(session.correct/session.total*100)+'%' : '–';
+}
+
+function pool(){
+  if(activeCat === "すべて") return PROBLEMS.map(p=>p.id);
+  return PROBLEMS.filter(p=>p.cat===activeCat).map(p=>p.id);
+}
+
+function nextProblem(){
+  const candidates = pool();
+  let avail = candidates.filter(i=>!usedIndices.includes(i));
+  if(avail.length===0){ usedIndices=[]; avail = candidates; }
+  const idx = avail[Math.floor(Math.random()*avail.length)];
+  usedIndices.push(idx);
+  currentIndex = idx;
+  currentProblem = PROBLEMS[idx];
+  renderProblem();
+}
+
+function clearInputs(){
+  ['d1a','d1m','d2a','d2m','d3a','d3m','c1a','c1m','c2a','c2m','c3a','c3m'].forEach(id=>{
+    document.getElementById(id).value = '';
+  });
+}
+
+function renderProblem(){
+  document.getElementById('qNo').textContent = 'Q.' + (session.total+1);
+  document.getElementById('qCat').textContent = currentProblem.cat;
+  document.getElementById('qText').textContent = currentProblem.text;
+  populateAccountSelects(currentProblem);
+  clearInputs();
+  document.getElementById('feedback').classList.remove('show');
+  document.getElementById('btnCheck').disabled = false;
+}
+
+function renderFeedback(problem, userDebit, userCredit, result){
+  const stamp = document.getElementById('stamp');
+  const msg = document.getElementById('stampMsg');
+  stamp.className = 'stamp ' + (result.ok?'ok':'ng');
+  stamp.textContent = result.ok ? '正' : '誤';
+  msg.className = 'stamp-msg ' + (result.ok?'ok':'ng');
+  msg.textContent = result.ok ? '正解！' : '不正解';
+
+  document.getElementById('mistakeTags').innerHTML = result.tags.map(t=>`<span class="tag-pill">${t}</span>`).join('');
+
+  const fmt = n => '¥' + n.toLocaleString();
+  let keyHtml = '';
+  if(!result.ok){
+    keyHtml += '<div class="ak-side">あなたの入力</div>';
+    const userAll = userDebit.map(l=>({...l, side:'借'})).concat(userCredit.map(l=>({...l, side:'貸'})));
+    if(userAll.length === 0){
+      keyHtml += `<div class="ak-row"><span style="color:var(--wrong)">（未入力）</span><span></span></div>`;
+    } else {
+      userAll.forEach(l=>{
+        const correctSideLines = l.side==='借' ? problem.debit : problem.credit;
+        const hit = lineMatches(l, correctSideLines);
+        const color = hit ? 'var(--correct)' : 'var(--wrong)';
+        const mark = hit ? '○' : '×';
+        keyHtml += `<div class="ak-row"><span style="color:${color}">${mark}（${l.side}）${l.a || '(科目未入力)'}</span><span style="color:${color}">${l.m===null?'(金額未入力)':fmt(l.m)}</span></div>`;
+      });
+    }
+  }
+  keyHtml += '<div class="ak-side">正しい仕訳</div>';
+  problem.debit.forEach(l=>{ keyHtml += `<div class="ak-row"><span>（借）${l.a}</span><span>${fmt(l.amt)}</span></div>`; });
+  problem.credit.forEach(l=>{ keyHtml += `<div class="ak-row"><span>（貸）${l.a}</span><span>${fmt(l.amt)}</span></div>`; });
+  document.getElementById('answerKey').innerHTML = keyHtml;
+  document.getElementById('explain').textContent = problem.note;
+  document.getElementById('feedback').classList.add('show');
+}
+
+function checkAnswer(){
+  const userDebit = readSide('d');
+  const userCredit = readSide('c');
+  const result = classify(currentProblem, userDebit, userCredit);
+  recordResult(currentProblem, result);
+  renderScoreBar();
+  renderFeedback(currentProblem, userDebit, userCredit, result);
+  document.getElementById('btnCheck').disabled = true;
+}
+
+// ---- CBT試験モード ----
+function buildExamQueue(){
+  const ids = PROBLEMS.map(p=>p.id);
+  shuffleArray(ids);
+  return ids.slice(0, EXAM_SIZE);
+}
+
+function startExam(){
+  const queue = buildExamQueue();
+  exam = {
+    queue,
+    index: 0,
+    answers: queue.map(()=>({d:[],c:[]})),
+    pools: queue.map(()=>null),
+    timeLeft: EXAM_TIME_SEC,
+    timerHandle: null,
+    finished: false,
+  };
+  examIntroPanel.style.display='none';
+  mainLedger.style.display='block';
+  document.getElementById('examStatus').style.display='flex';
+  document.getElementById('actionsDrill').style.display='none';
+  document.getElementById('actionsExam').style.display='block';
+  document.getElementById('feedback').classList.remove('show');
+  renderExamQuestion();
+  exam.timerHandle = setInterval(examTick, 1000);
+}
+
+function examTick(){
+  if(!exam) return;
+  exam.timeLeft--;
+  updateExamTimerDisplay();
+  if(exam.timeLeft<=0){
+    clearInterval(exam.timerHandle);
+    finishExam();
+  }
+}
+function updateExamTimerDisplay(){
+  const t = Math.max(0, exam.timeLeft);
+  const m = Math.floor(t/60), s = t%60;
+  const el = document.getElementById('examTimer');
+  el.textContent = String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  el.classList.toggle('low', t<=60);
+}
+
+function setSelectValueSafe(id, value){
+  const sel = document.getElementById(id);
+  if(!value){ sel.value = ''; return; }
+  const hasOption = Array.from(sel.options).some(o=>o.value===value);
+  if(!hasOption){
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = value;
+    sel.appendChild(opt);
+  }
+  sel.value = value;
+}
+
+function renderExamQuestion(){
+  const p = PROBLEMS[exam.queue[exam.index]];
+  currentProblem = p;
+  document.getElementById('examProgress').textContent = `問 ${exam.index+1} / ${EXAM_SIZE}`;
+  updateExamTimerDisplay();
+  document.getElementById('qNo').textContent = 'CBT試験モード';
+  document.getElementById('qCat').textContent = p.cat;
+  document.getElementById('qText').textContent = p.text;
+
+  if(!exam.pools[exam.index]){
+    exam.pools[exam.index] = buildOptionPool(p);
+  }
+  populateAccountSelects(p, exam.pools[exam.index]);
+  clearInputs();
+
+  const saved = exam.answers[exam.index];
+  saved.d.forEach((l,i)=>{ setSelectValueSafe('d'+(i+1)+'a', l.a); document.getElementById('d'+(i+1)+'m').value = l.m; });
+  saved.c.forEach((l,i)=>{ setSelectValueSafe('c'+(i+1)+'a', l.a); document.getElementById('c'+(i+1)+'m').value = l.m; });
+
+  document.getElementById('btnExamBack').disabled = (exam.index === 0);
+  document.getElementById('btnExamNext').textContent = exam.index === EXAM_SIZE-1 ? '採点する（試験終了）' : '次へ';
+}
+
+function captureCurrentExamAnswer(){
+  exam.answers[exam.index] = { d: readSide('d'), c: readSide('c') };
+}
+
+function examBack(){
+  if(exam.index === 0) return;
+  captureCurrentExamAnswer();
+  exam.index--;
+  renderExamQuestion();
+}
+
+function examNext(){
+  captureCurrentExamAnswer();
+  if(exam.index < EXAM_SIZE-1){
+    exam.index++;
+    renderExamQuestion();
+  } else {
+    finishExam();
+  }
+}
+
+function finishExam(){
+  captureCurrentExamAnswer();
+  if(exam.timerHandle) clearInterval(exam.timerHandle);
+  exam.finished = true;
+  const durationSec = EXAM_TIME_SEC - Math.max(0, exam.timeLeft);
+
+  const results = exam.queue.map((id,i)=>{
+    const p = PROBLEMS[id];
+    const ans = exam.answers[i];
+    const r = classify(p, ans.d, ans.c);
+    recordResult(p, r);
+    return {p, r};
+  });
+  renderScoreBar();
+
+  const correctCount = results.filter(x=>x.r.ok).length;
+  renderExamResult(results, correctCount, durationSec);
+}
+
+function renderExamResult(results, correctCount, durationSec){
+  document.getElementById('examStatus').style.display='none';
+  mainLedger.style.display='none';
+  statsPanel.style.display='none';
+  examResultPanel.style.display='block';
+
+  const tagTally = {};
+  results.forEach(({r})=>{ r.tags.forEach(t=>{ tagTally[t]=(tagTally[t]||0)+1; }); });
+
+  const mm = Math.floor(durationSec/60), ss = durationSec%60;
+  let html = `<div class="examscore">${correctCount} / ${EXAM_SIZE}<span class="examscore-sub">正答数（所要時間 ${mm}分${ss}秒）</span></div>`;
+
+  if(Object.keys(tagTally).length){
+    html += '<div class="ak-side">ミスの内訳</div>';
+    Object.entries(tagTally).forEach(([t,n])=>{
+      html += `<div class="ak-row"><span>${t}</span><span>${n}件</span></div>`;
+    });
+  }
+
+  html += '<div class="ak-side">問題別結果</div><div class="examlist">';
+  results.forEach(({p,r})=>{
+    const mark = r.ok ? '○' : '×';
+    const color = r.ok ? 'var(--correct)' : 'var(--wrong)';
+    const tagText = r.tags.length ? `（${r.tags.join('・')}）` : '';
+    html += `<div class="examlist-row"><span class="mk" style="color:${color}">${mark}</span><span class="examlist-cat">${p.cat}</span><span class="examlist-tag">${tagText}</span></div>`;
+  });
+  html += '</div>';
+
+  document.getElementById('examResultContent').innerHTML = html;
+}
+
+// ---- モード切替 ----
+const examIntroPanel = document.getElementById('examIntro');
+
+function setMode(newMode){
+  if(mode==='exam' && exam && !exam.finished && newMode!=='exam'){
+    const leave = confirm('CBT試験モードを中断します。この試験の結果は集計されません。よろしいですか？');
+    if(!leave) return;
+    if(exam.timerHandle) clearInterval(exam.timerHandle);
+    exam = null;
+  }
+  if(newMode==='exam' && mode==='exam' && exam && !exam.finished) return;
+
+  mode = newMode;
+  document.querySelectorAll('#modeRow .chip').forEach(c=>c.classList.toggle('active', c.dataset.mode===mode));
+  examIntroPanel.style.display='none';
+  examResultPanel.style.display='none';
+  statsPanel.style.display='none';
+  mainLedger.style.display='block';
+  document.getElementById('examStatus').style.display='none';
+  document.getElementById('actionsDrill').style.display='flex';
+  document.getElementById('actionsExam').style.display='none';
+
+  if(mode==='drill'){
+    catRowEl.style.display='flex';
+    usedIndices=[];
+    nextProblem();
+  } else if(mode==='exam'){
+    catRowEl.style.display='none';
+    mainLedger.style.display='none';
+    examIntroPanel.style.display='block';
+  }
+}
+
+function renderStats(){
+  let html = '';
+  html += '<div class="ak-side">カテゴリ別正答率</div>';
+  cats.filter(c=>c!=="すべて").forEach(cat=>{
+    const s = catStats[cat];
+    if(!s || s.attempts===0){
+      html += `<div class="ak-row"><span>${cat}</span><span style="color:var(--ink-soft)">未実施</span></div>`;
+    } else {
+      const rate = Math.round(s.correct/s.attempts*100);
+      html += `<div class="ak-row"><span>${cat}</span><span>${s.correct}/${s.attempts}（${rate}%）</span></div>`;
+    }
+  });
+
+  const accEntries = Object.entries(accStats).filter(([,s])=>s.attempts>0);
+  if(accEntries.length){
+    accEntries.sort((a,b)=> (a[1].correct/a[1].attempts) - (b[1].correct/b[1].attempts));
+    html += '<div class="ak-side" style="margin-top:10px;">勘定科目別 正答率（低い順・上位10）</div>';
+    accEntries.slice(0,10).forEach(([acc,s])=>{
+      const rate = Math.round(s.correct/s.attempts*100);
+      html += `<div class="ak-row"><span>${acc}</span><span>${s.correct}/${s.attempts}（${rate}%）</span></div>`;
+    });
+  } else {
+    html += '<div class="ak-side" style="margin-top:10px;">勘定科目別 正答率</div><div class="ak-row"><span style="color:var(--ink-soft)">まだ解答がありません</span><span></span></div>';
+  }
+
+  html += `<div class="storage-warn" style="margin-top:12px;font-size:11px;color:var(--gold);line-height:1.6;border-top:1px dashed rgba(35,40,42,0.3);padding-top:8px;">※ この成績はこのセッション内（ページを再読み込みするまで）の集計です。</div>`;
+
+  document.getElementById('statsContent').innerHTML = html;
+}
+
+document.getElementById('btnStats').onclick = ()=>{
+  const willShow = statsPanel.style.display === 'none';
+  if(willShow){
+    renderStats();
+    mainLedger.style.display='none';
+    examResultPanel.style.display='none';
+    statsPanel.style.display='block';
+  } else {
+    statsPanel.style.display='none';
+    if(mode==='exam' && exam && exam.finished){
+      examResultPanel.style.display='block';
+    } else {
+      mainLedger.style.display='block';
+    }
+  }
+};
+document.getElementById('btnCloseStats').onclick = ()=>{
+  statsPanel.style.display='none';
+  if(mode==='exam' && exam && exam.finished){
+    examResultPanel.style.display='block';
+  } else {
+    mainLedger.style.display='block';
+  }
+};
+
+document.getElementById('btnCheck').onclick = checkAnswer;
+document.getElementById('btnNext').onclick = nextProblem;
+document.getElementById('btnExamNext').onclick = examNext;
+document.getElementById('btnExamBack').onclick = examBack;
+document.getElementById('btnExamFinish').onclick = ()=>{
+  if(confirm('ここまでの解答で採点し、試験を終了します。よろしいですか？')) finishExam();
+};
+document.getElementById('btnExamBackDrill').onclick = ()=> setMode('drill');
+document.getElementById('btnExamStart').onclick = startExam;
+
+renderScoreBar();
+setMode('drill');
+</script>
+</body>
+</html>
